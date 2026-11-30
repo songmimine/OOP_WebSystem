@@ -10,8 +10,16 @@
   var toast = document.getElementById("portal-toast");
   var draft = store.draft();
   var timer;
+  var equipmentImages = window.LabLinkEquipmentImages;
   var queryId = new URLSearchParams(window.location.search).get("id");
   var statusNames = { pending: "Pending approval", approved: "Approved · awaiting equipment release", rejected: "Rejected", active: "Borrowed", overdue: "Overdue", return_requested: "Return submitted for inspection", returned: "Returned", cancelled: "Cancelled", partially_returned: "Partially returned", damaged: "Damaged", lost: "Lost" };
+
+  equipmentImages.bindFallbacks(available, ".request-inventory__image img", function () {
+    var placeholder = document.createElement("span");
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.textContent = "⌁";
+    return placeholder;
+  });
 
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
@@ -79,15 +87,10 @@
   }
 
   function inventoryImage(item) {
-    var text = (item.name + " " + item.detail).toLowerCase();
-    var root = "../../assets/";
-    var path = text.indexOf("beaker") !== -1 ? "beaker-250ml.png" :
-      text.indexOf("weigh") !== -1 || text.indexOf("scale") !== -1 ? "weighing-scale.png" :
-      text.indexOf("test tube holder") !== -1 ? "test-tube-holder.png" :
-      text.indexOf("test tube") !== -1 ? "test-tubes.png" :
-      text.indexOf("hydrochloric") !== -1 ? "hydrochloric-acid.png" :
-      text.indexOf("bunsen") !== -1 ? "bunsen-burner.png" : "";
-    return path ? '<img src="' + root + path + '" alt="" loading="lazy">' : '<span aria-hidden="true">⌁</span>';
+    var fallbackPath = equipmentImages.fallbackFor(item);
+    var path = equipmentImages.resolve(item);
+    var fallbackAttribute = fallbackPath ? ' data-fallback="' + esc(fallbackPath) + '"' : "";
+    return path ? '<img src="' + esc(path) + '"' + fallbackAttribute + ' alt="" loading="lazy" decoding="async">' : '<span aria-hidden="true">⌁</span>';
   }
 
   function showExisting() {

@@ -9,6 +9,16 @@
   var categoryChips = document.querySelector(".catalog-categories");
   var toast = document.getElementById("portal-toast");
   var toastTimer;
+  var equipmentImages = window.LabLinkEquipmentImages;
+  var emptyImageSvg = '<svg viewBox="0 0 64 64"><path d="M25 8h14M28 8v17L15 48a5 5 0 0 0 4 8h26a5 5 0 0 0 4-8L36 25V8"/><path d="M21 43h22M25 35h14"/></svg>';
+
+  equipmentImages.bindFallbacks(rows, ".catalog-item-image", function () {
+    var placeholder = document.createElement("span");
+    placeholder.className = "catalog-item-image catalog-item-image--empty";
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.innerHTML = emptyImageSvg;
+    return placeholder;
+  });
 
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
@@ -68,10 +78,12 @@
     rows.innerHTML = visible.map(function (item) {
       var available = item.stock > 0 && item.status === "Available";
       var selectedQuantity = chosen(item.id);
-      var imagePath = item.image || imageFor(item);
+      var fallbackPath = equipmentImages.fallbackFor(item);
+      var imagePath = equipmentImages.resolve(item);
+      var fallbackAttribute = fallbackPath ? ' data-fallback="' + esc(fallbackPath) + '"' : "";
       var image = imagePath ?
-        '<img class="catalog-item-image" src="' + esc(imagePath) + '" alt="' + esc(item.name) + '" loading="lazy">' :
-        '<span class="catalog-item-image catalog-item-image--empty" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M25 8h14M28 8v17L15 48a5 5 0 0 0 4 8h26a5 5 0 0 0 4-8L36 25V8"/><path d="M21 43h22M25 35h14"/></svg></span>';
+        '<img class="catalog-item-image" src="' + esc(imagePath) + '" alt="' + esc(item.name) + '"' + fallbackAttribute + ' loading="lazy" decoding="async">' :
+        '<span class="catalog-item-image catalog-item-image--empty" aria-hidden="true">' + emptyImageSvg + '</span>';
       return "<tr>" +
         '<td><div class="catalog-item">' + image + '<span class="catalog-item-copy"><strong>' + esc(item.name) +
         "</strong>" + (item.detail ? "<small>" + esc(item.detail) + "</small>" : "") + "</span></div></td>" +
@@ -87,22 +99,6 @@
       rows.innerHTML = '<tr><td class="catalog-empty-row" colspan="6">No equipment listed yet.</td></tr>';
     }
 
-    function imageFor(item) {
-      var text = (item.name + " " + item.detail).toLowerCase();
-      var root = "../../assets/";
-      if (text.indexOf("beaker") !== -1) return root + "beaker-250ml.png";
-      if (text.indexOf("bunsen") !== -1) return root + "bunsen-burner.png";
-      if (text.indexOf("centrif") !== -1) return root + "centrifuge.png";
-      if (text.indexOf("weigh") !== -1 || text.indexOf("scale") !== -1) return root + "weighing-scale.png";
-      if (text.indexOf("ethanol") !== -1) return root + "ethanol.png";
-      if (text.indexOf("graduated") !== -1 || text.indexOf("cylinder") !== -1) return root + "graduated-cylinder.png";
-      if (text.indexOf("hydrochloric") !== -1) return root + "hydrochloric-acid.png";
-      if (text.indexOf("peroxide") !== -1) return root + "hydrogen-peroxide.png";
-      if (text.indexOf("microscope") !== -1) return root + "microscope.png";
-      if (text.indexOf("test tube holder") !== -1) return root + "test-tube-holder.png";
-      if (text.indexOf("test tube") !== -1) return root + "test-tubes.png";
-      return "";
-    }
     empty.hidden = visible.length > 0 || items.length === 0;
     var selectedCount = draft().reduce(function (total, entry) { return total + entry.qty; }, 0);
     document.getElementById("catalog-selection").hidden = selectedCount === 0;
