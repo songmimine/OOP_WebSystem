@@ -7,10 +7,21 @@
   var rows = [];
   var query = "";
   var categoryOptions = ["Equipment & Machines", "Glassware & Containers", "Chemicals & Reagents"];
+  var equipmentImages = window.LabLinkEquipmentImages;
+
+  equipmentImages.bindFallbacks(document.getElementById("equipment-rows"), ".equipment-preview", function () {
+    var placeholder = document.createElement("span");
+    placeholder.className = "equipment-image-empty";
+    placeholder.textContent = "No image";
+    return placeholder;
+  });
 
   function imagePath(item) {
-    if (!item.image) return '<span class="equipment-image-empty">No image</span>';
-    return '<img class="equipment-preview" src="' + admin.escape(item.image) + '" alt="' + admin.escape(item.name) + '" loading="lazy">';
+    var fallbackPath = equipmentImages.fallbackFor(item);
+    var path = equipmentImages.resolve(item);
+    if (!path) return '<span class="equipment-image-empty">No image</span>';
+    var fallbackAttribute = fallbackPath ? ' data-fallback="' + admin.escape(fallbackPath) + '"' : "";
+    return '<img class="equipment-preview" src="' + admin.escape(path) + '" alt="' + admin.escape(item.name) + '"' + fallbackAttribute + ' loading="lazy" decoding="async">';
   }
 
   function render() {
